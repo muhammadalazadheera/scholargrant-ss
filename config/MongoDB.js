@@ -11,9 +11,9 @@ const client = new MongoClient(uri, {
     }
 });
 
-const databse = client.db(process.env.MONGODB_DATABASE || 'mern-blog')
+const database = client.db(process.env.MONGODB_DATABASE || 'mern-blog')
 
 exports.client = client;
-exports.databse = databse;
+exports.database = database;
 
 
