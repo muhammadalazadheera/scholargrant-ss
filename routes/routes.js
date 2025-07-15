@@ -29,4 +29,32 @@ router.get('/user-role', Auth, async(req, res) => {
     })
 })
 
+// GET all scholarships
+router.get('/scholarships', Auth, async (req, res) => {
+  try {
+    const scholarships = await database.collection('scholarships').find().toArray();
+    res.json(scholarships);
+  } catch (err) {
+    res.status(500).json({ message: 'Error fetching scholarships', error: err });
+  }
+});
+
+// GET Top 6 scholarships with lowest applicationFees and latest postDate
+router.get('/top-scholarships', Auth, async (req, res) => {
+  try {
+    const collection = database.collection('scholarships');
+
+    const scholarships = await collection
+      .find({})
+      .sort({ applicationFees: 1, postDate: -1 }) // ascending fee, descending date
+      .limit(6)
+      .toArray();
+
+    res.json(scholarships);
+  } catch (error) {
+    console.error('Error fetching top scholarships:', error);
+    res.status(500).json({ message: 'Server error while fetching scholarships' });
+  }
+});
+
 module.exports = router;

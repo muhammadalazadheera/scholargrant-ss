@@ -8,7 +8,7 @@ const Auth = require('./middlewares/AuthMiddleware')
 const { default: chalk } = require('chalk')
 const router = require('./routes/routes')
 const adminRoutes = require('./routes/admin')
-const commonRoutes = require('./routes/adminModerator')
+const modmin = require('./routes/modmin')
 
 
 const app = express();
@@ -19,7 +19,7 @@ app.use(express.json())
 app.use(morgan('dev'))
 app.use(router)
 app.use(adminRoutes)
-app.use(commonRoutes)
+app.use(modmin)
 
 
 const connectToDB = async () => {
