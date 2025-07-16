@@ -4,8 +4,7 @@ const morgan = require('morgan')
 const { ObjectId } = require('mongodb')
 const { client } = require('./config/MongoDB')
 require('dotenv').config()
-const Auth = require('./middlewares/AuthMiddleware')
-const { default: chalk } = require('chalk')
+const chalk = require('chalk')
 const router = require('./routes/routes')
 const adminRoutes = require('./routes/admin')
 const modmin = require('./routes/modmin')
@@ -31,7 +30,7 @@ const connectToDB = async () => {
     }
 }
 
-connectToDB().catch(console.dir);
+connectToDB();
 
 app.get('/', (req, res) => {
     res.send({

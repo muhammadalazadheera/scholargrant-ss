@@ -7,34 +7,41 @@ const modmin = express.Router();
 const { database } = require('./../config/MongoDB');
 const Auth = require('../middlewares/AuthMiddleware');
 const modMin = require('../middlewares/modMin');
-const {ObjectId} = require('mongodb')
+const { ObjectId } = require('mongodb')
+
+modmin.post('/add-feedback', Auth, modMin, async (req, res) => {
+  const feedbackCollection = database.collection('feedback');
+  const data = req.body;
+  const result = await feedbackCollection.insertOne(data);
+  res.status(201).json({ message: 'Scholarship added successfully', id: result.insertedId });
+})
 
 // POST: Add scholarship
 modmin.post('/add-scholarship', Auth, modMin, async (req, res) => {
-    const scholarshipsCollection = database.collection('scholarships')
-    try {
-        const data = req.body;
+  const scholarshipsCollection = database.collection('scholarships')
+  try {
+    const data = req.body;
 
-        // Optional: validate required fields
-        const requiredFields = [
-            'scholarshipName', 'universityName', 'universityImage',
-            'country', 'city', 'worldRank', 'subjectCategory',
-            'scholarshipCategory', 'degree', 'applicationFees',
-            'serviceCharge', 'deadline', 'postDate', 'postedBy'
-        ];
+    // Optional: validate required fields
+    const requiredFields = [
+      'scholarshipName', 'universityName', 'universityImage',
+      'country', 'city', 'worldRank', 'subjectCategory',
+      'scholarshipCategory', 'degree', 'applicationFees',
+      'serviceCharge', 'deadline', 'postDate', 'postedBy'
+    ];
 
-        for (const field of requiredFields) {
-            if (!data[field]) {
-                return res.status(400).json({ message: `${field} is required.` });
-            }
-        }
-
-        const result = await scholarshipsCollection.insertOne(data);
-        res.status(201).json({ message: 'Scholarship added successfully', id: result.insertedId });
-    } catch (err) {
-        console.error('Error adding scholarship:', err);
-        res.status(500).json({ message: 'Failed to add scholarship' });
+    for (const field of requiredFields) {
+      if (!data[field]) {
+        return res.status(400).json({ message: `${field} is required.` });
+      }
     }
+
+    const result = await scholarshipsCollection.insertOne(data);
+    res.status(201).json({ message: 'Scholarship added successfully', id: result.insertedId });
+  } catch (err) {
+    console.error('Error adding scholarship:', err);
+    res.status(500).json({ message: 'Failed to add scholarship' });
+  }
 });
 
 // UPDATE a scholarship
