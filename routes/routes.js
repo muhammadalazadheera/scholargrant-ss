@@ -10,6 +10,22 @@ const usersCollection = database.collection('users');
 const { ObjectId } = require('mongodb')
 const stripe = require('stripe')(process.env.STRIPE_SEC_KEY);
 
+
+
+router.get('/scholarship-reviews/:id', Auth, async (req, res) => {
+  try {
+    const scholarshipId = req.params.id;
+    const collection = database.collection("reviews");
+    const result = await collection.find({ scholarshipId }).toArray();
+    console.log(result)
+
+    res.status(200).json(result);
+  } catch (error) {
+    console.error("Error fetching applications:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
 router.get('/my-reviews', Auth, async (req, res) => {
   try {
     const userEmail = req.user.email;
@@ -30,7 +46,6 @@ router.put('/edit-review/:id', Auth, async (req, res) => {
     const updateData = req.body;
 
     const applicationCollection = database.collection('reviews');
-    console.log(updateData)
 
     const result = await applicationCollection.updateOne(
       { _id: new ObjectId(id) },

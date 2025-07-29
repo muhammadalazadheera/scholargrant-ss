@@ -9,6 +9,39 @@ const Auth = require('../middlewares/AuthMiddleware');
 const modMin = require('../middlewares/modMin');
 const { ObjectId } = require('mongodb')
 
+modmin.get('/get-feedback/:id', Auth, modMin, async (req, res) => {
+  const applicationId = req.params.id;
+  const collection = database.collection('feedback');
+  const result = await collection.find({ applicationId }).toArray();
+  res.status(200).json(result);
+})
+
+modmin.put('/change-application-status', Auth, modMin, async (req, res) => {
+  const { id, status } = req.body;
+
+  try {
+    const collection = database.collection('applications');
+
+    const result = await collection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { status } }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ message: 'Application not found.' });
+    }
+
+    res.json({
+      message: 'Status updated successfully.',
+      result,
+    });
+  } catch (error) {
+    console.error('Update error:', error);
+    res.status(500).json({ message: 'Internal server error.' });
+  }
+});
+
+
 modmin.post('/add-feedback', Auth, modMin, async (req, res) => {
   const feedbackCollection = database.collection('feedback');
   const data = req.body;
