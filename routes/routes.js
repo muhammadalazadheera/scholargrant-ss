@@ -10,7 +10,32 @@ const usersCollection = database.collection('users');
 const { ObjectId } = require('mongodb')
 const stripe = require('stripe')(process.env.STRIPE_SEC_KEY);
 
+router.get('/user-stat/:email', async(req, res) => {
+  try {
+    const studentEmail = req.params.email;
+    // Total Applied Scholarships of a user
+    const totalAppliedScholarships = await database.collection('applications').countDocuments({ studentEmail });
+    // Total Approved Scholarships of a user
+    const totalCompletedScholarships = await database.collection('applications').countDocuments({ studentEmail, status: 'completed' });
+    // Total Processing Scholarships of a user
+    const totalProcessingScholarships = await database.collection('applications').countDocuments({ studentEmail, status: 'processing' });
+    // Total Pending Scholarships of a user
+    const totalPendingScholarships = await database.collection('applications').countDocuments({ studentEmail, status: 'pending' });
+    // Latest 5 Applied Scholarships of a user
+    const latestAppliedScholarships = await database.collection('applications').find({ studentEmail }).sort({ postDate: -1 }).limit(5).toArray();
 
+    res.status(200).json({
+      totalAppliedScholarships,
+      totalCompletedScholarships,
+      totalPendingScholarships,
+      totalProcessingScholarships,
+      latestAppliedScholarships
+    });
+  } catch (error) {
+    console.error("Error fetching user stats:", error);
+    res.status(500).json({ message: `Server error ${error.message}` });
+  }
+})
 
 router.get('/scholarship-reviews/:id', Auth, async (req, res) => {
   try {
@@ -332,7 +357,7 @@ router.get('/scholarship/:id', Auth, async (req, res) => {
 // POST /create-payment-intent
 router.post('/create-payment-intent', async (req, res) => {
   const { amount } = req.body; // amount in USD
-
+  console.log(amount)
   try {
     const paymentIntent = await stripe.paymentIntents.create({
       amount: parseInt(amount * 100), // Stripe uses cents

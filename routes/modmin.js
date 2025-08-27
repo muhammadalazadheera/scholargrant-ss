@@ -9,6 +9,77 @@ const Auth = require('../middlewares/AuthMiddleware');
 const modMin = require('../middlewares/modMin');
 const { ObjectId } = require('mongodb')
 
+modmin.get('/dashboard-stats', async (req, res) => {
+  // Total Number of Scholarships
+  const totalScholarships = await database.collection('scholarships').countDocuments();
+  // Total Applied Scholarships
+  const totalAppliedScholarships = await database.collection('applications').countDocuments();
+  // Total Approved Scholarships
+  const totalApprovedScholarships = await database.collection('applications').countDocuments({ status: 'completed' });
+  // Total Pending Applications
+  const totalPendingApplications = await database.collection('applications').countDocuments({ status: 'pending' });
+
+  // Calculate last 7 days
+  const today = new Date();
+  today.setHours(23, 59, 59, 999); // end of today
+
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(today.getDate() - 6); // last 7 days including today
+  sevenDaysAgo.setHours(0, 0, 0, 0); // start of that day
+
+  // Aggregate applications
+  const dailyApplicationsRaw = await database.collection('applications').aggregate([
+    // Convert appliedAt to Date if it's stored as string
+    {
+      $addFields: { appliedAtDate: { $toDate: "$appliedAt" } }
+    },
+    // Filter last 7 days
+    {
+      $match: {
+        appliedAtDate: { $gte: sevenDaysAgo, $lte: today }
+      }
+    },
+    // Group by day (timezone can be adjusted)
+    {
+      $group: {
+        _id: { $dateToString: { format: "%Y-%m-%d", date: "$appliedAtDate", timezone: "Asia/Dhaka" } },
+        count: { $sum: 1 }
+      }
+    },
+    { $sort: { _id: 1 } }
+  ]).toArray();
+
+  // Fill missing days with 0
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(today.getDate() - i);
+    days.push(d.toISOString().split("T")[0]);
+  }
+
+  const dailyApplications = days.map(day => {
+    const found = dailyApplicationsRaw.find(d => d._id === day);
+    return { date: day, count: found ? found.count : 0 };
+  });
+
+  console.log(dailyApplications);
+
+  // Latest 5 pending applications
+  const latestPendingApplications = await database.collection('applications').find({ status: 'pending' }).sort({ appliedAt: -1 }).limit(5).toArray();
+  // Latest 5 pending reviews
+  const latestPendingReviews = await database.collection('reviews').find().limit(5).toArray();
+
+  res.status(200).json({
+    totalScholarships,
+    totalAppliedScholarships,
+    totalApprovedScholarships,
+    latestPendingApplications,
+    latestPendingReviews,
+    dailyApplications,
+    totalPendingApplications
+  });
+});
+
 modmin.get('/get-feedback/:id', Auth, modMin, async (req, res) => {
   const applicationId = req.params.id;
   const collection = database.collection('feedback');
